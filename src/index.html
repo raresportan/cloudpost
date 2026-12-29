@@ -71,6 +71,70 @@ nav{z-index:6}
 #terrain{position:absolute;inset:auto 0 0;width:100%;height:var(--art-height,300rem)}
 #panorama{position:relative;overflow:hidden;width:100%}
 </style><link rel="stylesheet" href="hud.css"><link rel="stylesheet" href="dispatch.css">
+<style>
+#game-loading{position:fixed;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:18px;background:radial-gradient(ellipse at 50% 42%,#276775,#113444 70%);color:#fff2ce;text-align:center;--accent:#ffd281}
+#game-loading svg{width:clamp(90px,16vmin,156px);height:auto;color:var(--accent);animation:soar 2s ease-in-out infinite}
+#game-loading strong{font:italic bold clamp(26px,5.7vmin,62px)/1.1 Baskerville,Georgia,serif}
+#game-loading .meter{width:min(54vw,266px);height:4px;background:currentColor;border-radius:4px;overflow:hidden;margin-top:12px}
+#game-loading .meter div{height:100%;background:var(--accent);transform-origin:left;transform:scaleX(0);transition:transform .18s ease-out}
+#game-loading [role=status]{font:600 12px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.14em}
+#game-loading button{font:600 15px system-ui;color:inherit;padding:10px 24px;border:1px solid currentColor}
+@keyframes turn{to{transform:rotate(360deg)}}
+@keyframes flutter{50%{transform:translateY(-6px) scaleX(.78)}}
+@keyframes soar{50%{transform:translateY(-9px) rotate(4deg)}}
+@media(prefers-reduced-motion:reduce){#game-loading svg{animation:none}#game-loading .meter div{transition:none}}
+</style>
+<div id="game-loading" data-images="balloon.png ridge0.png ridge1.png ridge2.png ridge3.png ridge4.png">
+<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M32 47H3L15 56H32M12 56L22 64H32M21 64L28 71H32M88 47H117L105 56H88M108 56L98 64H88M99 64L92 71H88"/><rect x="32" y="41" width="56" height="38" rx="3" fill="#fff0c4"/><path stroke="#b87738" d="M33 43L60 64 87 43M33 77L51 58M87 77L69 58"/><circle cx="60" cy="63" r="7" fill="#bd4227"/></g></svg>
+<strong>Cloudpost</strong>
+<div class="meter" aria-hidden="true"><div></div></div>
+<div role="status">Sorting the mail</div>
+<button hidden onclick="location.reload()">Try again</button>
+</div>
+<script>
+(()=>{
+ const screen=document.getElementById('game-loading')
+ const start=performance.now()
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ let failed=false,loaded=0
+ const images=screen.dataset.images.split(' ')
+ const total=images.length+9+1
+ function tick(){screen.querySelector('.meter div').style.transform='scaleX('+(++loaded/total)+')'}
+ function fail(){
+  failed=true
+  screen.querySelector('[role=status]').textContent='The game couldn’t load.'
+  screen.querySelector('button').hidden=false
+ }
+ function watch(event){
+  if(event.target instanceof HTMLScriptElement){
+   if(event.type==='load')tick()
+   else fail()
+  }else if(event instanceof ErrorEvent||event.target instanceof HTMLLinkElement&&event.target.rel==='stylesheet'&&event.type==='error')fail()
+ }
+ function block(event){if(!screen.contains(event.target))event.stopImmediatePropagation()}
+ window.addEventListener('keydown',block,true)
+ window.addEventListener('load',watch,true)
+ window.addEventListener('error',watch,true)
+ const ready=new Promise(resolve=>window.addEventListener('load',resolve,{once:true}))
+ const artwork=images.map(src=>{
+  const image=new Image()
+  image.src=src
+  return image.decode().then(tick)
+ })
+ Promise.all([ready,...artwork]).then(async()=>{
+  await document.fonts.ready
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+  tick()
+  if(!reduced)await new Promise(resolve=>setTimeout(resolve,Math.max(180,850-(performance.now()-start))))
+  window.removeEventListener('load',watch,true)
+  window.removeEventListener('error',watch,true)
+  if(failed)return
+  if(!reduced)await screen.animate([{opacity:1},{opacity:0}],{duration:240,fill:'forwards'}).finished
+  screen.remove()
+  window.removeEventListener('keydown',block,true)
+ }).catch(fail)
+})()
+</script>
 <main>
 <div id="map"><div id="scene"><div id="painting"></div><canvas></canvas><div id="pins"></div>
 <div id="airship"><div id="gondola"><img src="balloon.png" draggable="false" alt="Cloudpost mail balloon"><canvas id="pilot" width="200" height="112"></canvas></div></div>

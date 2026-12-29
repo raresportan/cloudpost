@@ -279,4 +279,4 @@ function positionShip(ms){
 }
 load(saved.index||0,true)
 if(saved.version!==2&&best[index])letter(index)
-requestAnimationFrame(frame)
+window.addEventListener('DOMContentLoaded',()=>requestAnimationFrame(frame),{once:true})
