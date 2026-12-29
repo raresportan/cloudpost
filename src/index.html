@@ -1,0 +1,103 @@
+<!doctype html>
+<meta charset=utf-8>
+<title>Cloudpost</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none}
+:root{--ink:#163e49;--paper:#fff3d3;--red:#a64028;--gold:#ab7637;font-size:min(1vh,.7142857vw)}
+body{margin:0;display:grid;place-items:center;height:100vh;background:#153e51;color:var(--ink);font:2.28rem Baskerville,Georgia,serif}
+body:before{content:'';position:fixed;inset:0;background:#0c334b99;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+main{display:flex;position:relative;width:100vw;height:100rem;box-shadow:0 0 6rem #07233188}
+#map{position:relative;flex:1;overflow:hidden}
+canvas,#pins{position:absolute;inset:0;width:100%;height:100%}
+aside,article{background:radial-gradient(ellipse at 42% 34%,#fffbeb,#fbefcf 72%,#eed8aa);position:relative;box-shadow:-1rem 0 3rem #19292444}
+article:before{content:'';position:absolute;inset:1.55rem;border:.15rem solid #b98f54;outline:.08rem solid #b98f54;outline-offset:.45rem;pointer-events:none}
+h1,h2,p{margin:0}
+h2{font:normal 4.1rem/1.1 Baskerville;letter-spacing:-.08rem}
+.label,button{font:600 1.53rem -apple-system,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.label{color:var(--red)}
+button{color:inherit;background:none;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.8rem;transition:filter .15s,transform .15s;letter-spacing:.06em;font-size:1.55rem;padding:1.25rem .7rem}
+button:disabled{opacity:.42;cursor:default}
+button:not(:disabled):hover{filter:brightness(1.25);transform:translateY(-.23rem)}
+button:focus-visible{outline:2px solid #ba5327}
+button svg{width:2.5rem;height:2.5rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#actions{display:flex;justify-content:space-between;width:100%;margin-top:1.55rem}
+#hint{color:var(--red)}
+nav{position:absolute;top:5rem;right:3.2rem;display:flex;gap:1rem}
+nav button,#close{background:#113948e0;color:#ffefcd;border:.13rem solid #ffdc93;border-radius:50%;width:5.3rem;height:5.3rem;box-shadow:0 .25rem .7rem #07283a44}
+#journal{border-radius:3rem;padding:0 2rem;width:auto}
+.pin{position:absolute;padding:0;transform:translate(-50%,-50%);border-radius:50%;transition:none;z-index:2}
+.pin:not(:disabled):hover{transform:translate(-50%,-50%) scale(1.14)}
+.badge{width:5.3rem;height:5.3rem;border-radius:50%;background:var(--tone);color:white;display:inline-grid;place-items:center;box-shadow:0 0 0 .24rem #fff1ca,0 0 0 .42rem #5a3926,0 .48rem .7rem #39251066,inset 0 0 0 .2rem #ffffff45;position:relative;flex:none}
+.badge svg{width:65%;height:65%;stroke-width:1.7;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.badge small{position:absolute;right:-.83rem;bottom:-.55rem;background:#fff2cb;color:#172e3b;border:.13rem solid #614521;border-radius:50%;font:bold 1.55rem/2.2rem -apple-system;width:2.35rem;text-align:center}
+.stop .badge{width:4rem;height:4rem;box-shadow:inset 0 0 0 .22rem #0002}
+.stop .badge small{font-size:1.22rem;width:1.96rem;line-height:1.78rem}
+.pin.plain .badge{width:2.85rem;height:2.85rem}
+.pin.plain .badge:after{content:'';width:1rem;height:1rem;background:#ffedc7;border-radius:100%}
+.pin.available:before,.pin.target:before{content:'';position:absolute;inset:-1.22rem;border:.27rem solid #fff9d8;border-radius:50%;box-shadow:0 0 .65rem #503818;animation:pulse 2s infinite}
+.pin.target:before{border:.65rem solid #ffdf51;inset:-2rem;animation-duration:.7s}
+.pin.here{z-index:3}
+.pin.here .badge{background:#fbd569;color:#392311}
+.pin.here .badge:after{background:#ac3a1c}
+@keyframes pulse{50%{transform:scale(1.12);opacity:.65}}
+#airship{width:9.35rem;height:11.6rem;position:absolute;transform:translate(-50%,-105%);z-index:4;pointer-events:none;filter:drop-shadow(.2rem .4rem .3rem #16243077)}
+#airship img,#gondola{width:100%;height:100%}
+#gondola{position:relative;animation:bob 3s ease-in-out infinite}
+#pilot{inset:auto;top:66.8%;left:30%;width:40%;height:17%}
+#crowd{position:absolute;inset:0;pointer-events:none}
+#crowd canvas{right:auto;bottom:auto}
+@media(prefers-reduced-motion:reduce){#gondola{animation:none}}
+@keyframes bob{50%{transform:translateY(-.75rem) rotate(3deg)}}
+#note{position:absolute;bottom:3.3rem;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;background:#103746ee;color:#fff4d6;border:1px solid #ebc88e;border-radius:4rem;padding:1.45rem 2.8rem;box-shadow:0 .5rem 1rem #11293144;z-index:5}
+#overlay{position:absolute;inset:0;background:#0c273fb0;display:grid;place-items:center;z-index:10;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+article{width:70rem;padding:6rem;text-align:center}
+#close{position:absolute;right:3.2rem;top:3.2rem;width:4.5rem;height:4.5rem}
+article h2{margin:1rem 0 2rem}
+p{margin:1.7rem 0;line-height:1.32}
+#grid{display:grid;grid-template-columns:repeat(6,1fr);gap:1rem;margin:2.7rem 0}
+#grid button{font: bold 2.6rem Baskerville;border:1px solid #b79459}
+#grid button.done,.primary{background:#164955;color:var(--paper)}
+#grid button.current{outline:.3rem solid #c96532}
+.primary{padding:1.9rem 3rem;min-width:20rem;border-radius:.5rem}
+#letter{font-size:2.85rem;line-height:1.42;font-style:italic;margin:3rem 0}
+#seal{display:inline-grid;place-items:center;background:#ad4025;border:.45rem double #ffd28c;color:#fff0c9;border-radius:50%;width:9rem;height:9rem;transform:rotate(-12deg);font:bold italic 4rem Baskerville;box-shadow:0 .3rem .6rem #5b2b1855}
+[hidden]{display:none!important}
+#scene{position:absolute;inset:0}
+#painting{position:absolute;width:100%;height:var(--art-height,300rem);left:0}
+nav{z-index:6}
+#vista{position:absolute;left:3rem;top:6rem;z-index:7;color:var(--paper);background:#143747e6;border:1px solid #ebc88e;border-radius:4rem;padding:1.6rem 2rem;box-shadow:0 .25rem .7rem #07283a44}
+#explore{position:absolute;inset:0;overflow-y:scroll;z-index:6;background:#153e51}
+#terrain img{position:absolute;left:0;width:100%;height:23.0202578%}
+#terrain{position:absolute;inset:auto 0 0;width:100%;height:var(--art-height,300rem)}
+#panorama{position:relative;overflow:hidden;width:100%}
+</style><link rel="stylesheet" href="hud.css"><link rel="stylesheet" href="dispatch.css">
+<main>
+<div id="map"><div id="scene"><div id="painting"></div><canvas></canvas><div id="pins"></div>
+<div id="airship"><div id="gondola"><img src="balloon.png" draggable="false" alt="Cloudpost mail balloon"><canvas id="pilot" width="200" height="112"></canvas></div></div>
+</div><nav><button id="journal" title="Flight log (J)">Flight log</button><button id="sound" title="Sound (M)"></button><button id="help" title="How to play (?)"></button></nav>
+<div id="explore" hidden><div id="panorama"></div></div><button id="vista" title="View the discovered landscape (V)"><span>View castle</span></button>
+<div id="note"></div></div>
+<aside>
+<header>
+<svg viewBox="0 0 400 180" preserveAspectRatio="none" aria-hidden="true">
+ <g fill="#fffae5" stroke="#ffdd9e" stroke-width="2">
+ <path d="M0 26Q42 18 47 62Q82 51 84 87Q126 73 137 109Q185 97 195 148H0Z"/>
+ <path d="M400 10Q360 9 352 49Q310 44 311 81Q262 69 255 116Q208 111 214 149H400Z"/>
+ </g>
+ <path fill="#f3b77f" d="M0 51Q29 43 39 85Q80 66 84 108Q141 93 155 144H0ZM400 38Q365 35 358 81Q324 65 311 108Q268 92 254 145H400Z"/>
+ <path fill="#fff3c9" d="M0 75Q38 72 46 110Q102 85 120 149H0ZM400 63Q365 58 349 109Q309 96 283 143H400Z"/>
+ <path fill="none" stroke="#194d65" stroke-width="2.7" stroke-linecap="round" d="M78 40q9-2 14 6 4-9 13-9m4 23q6-1 10 5 4-7 11-7m139-19q10-2 16 6 4-9 14-9"/>
+</svg>
+<img alt="" src="balloon.png">
+<h1>Cloudpost</h1>
+</header>
+<div class="label" id="flight"></div><h2></h2>
+<div id="memo"></div>
+<div id="region" class="label"></div><div id="track"><div></div></div><div id="manifest"></div>
+<div id="stats" class="label"></div>
+<div id="actions"><button id="undo">Undo</button><button id="reset">Reset</button><button id="hint">Hint</button></div>
+<button id="read" class="primary" hidden>Open letter</button>
+</aside>
+<div id="overlay" hidden><article><button id="close" title="Close (Esc)"></button><section></section></article></div>
+</main>
+<script src="story.js"></script><script src="levels.js"></script><script src="atlas.js"></script><script src="routes.js"></script><script src="hud.js"></script><script src="game.js"></script><script src="cuts.js"></script><script src="terrain.js"></script><script src="people.js"></script>
